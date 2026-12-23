@@ -1,6 +1,6 @@
 # home manager
 
-Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.3.2**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
+Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.4.0**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
 
 Il packaging Home Assistant richiede il collaudo sull’installazione reale.
 
@@ -54,7 +54,7 @@ Aprire `http://127.0.0.1:3088`. Compose pubblica solo sull’interfaccia loopbac
 ## Funzioni
 
 - Dashboard operativa, transazioni indipendenti, immobili e unità catastali, contatti e organizzazioni.
-- Documenti richiesti/mancanti, caricamento privato fino a 25 MB, versioni, SHA-256, duplicati, anteprime e confronto visivo di PDF/immagini, download originale e collegamenti a obblighi, attività e pagamenti.
+- Documenti richiesti/mancanti, più allegati caricabili insieme (25 MB per file), storico separato per allegato, SHA-256, duplicati, anteprime e confronto visivo di PDF/immagini, download originale e collegamenti a obblighi, attività e pagamenti.
 - Calendario mensile e settimanale, scadenze contrattuali separate, attività ricorrenti, checklist interne, dipendenze senza cicli e promemoria nell’app.
 - Contratti, clausole, obblighi con evidenza richiesta, cronologia e segnalazione delle modifiche. Nuove versioni di una prova invalidano le verifiche collegate.
 - Più pratiche e offerte mutuo, rata stimata con ammortamento alla francese, TAN/TAEG distinti, delibera distinta dall’erogazione.
@@ -103,7 +103,7 @@ Prima di aggiornare: scaricare un backup verificabile e arrestare il servizio. A
 npm test
 npm run build
 npm audit --omit=dev
-docker build -t home-manager:0.3.2 .
+docker build -t home-manager:0.4.0 .
 node scripts/container-smoke.mjs
 ```
 

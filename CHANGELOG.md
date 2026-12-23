@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-23
+
+- Più allegati per documento, selezione multipla e storico delle versioni per singolo allegato.
+- Possibilità di separare una vecchia versione come allegato e di eliminare un allegato intero, con verifica dei collegamenti e nuova verifica manuale del documento.
+- Migrazione automatica degli storici precedenti senza modificare gli ID delle versioni o il formato dei backup. Questa release comprende anche le correzioni elencate nella 0.3.3.
+
+## 0.3.3 - 2026-12-23
+
+- Corrette le modifiche a transazioni già chiuse e impedita l’aggiunta o riapertura di voci da fare nelle attività completate.
+- Reso più efficiente il controllo dei cicli tra dipendenze e corretto il titolo dei report che comprendono più operazioni.
+- Il pulsante Riprova rivalida la sessione dopo un errore iniziale. Le richieste con origine non valida ricevono una risposta 403.
+- Aggiornate le dipendenze di archiviazione, del server statico e della build. Il formato dei backup e lo schema dei dati restano compatibili.
+
 ## 0.3.2 - 2026-10-28
 
 - Icona dell’add-on Home Assistant con lo stesso simbolo e colore del marchio dell’app, in formato PNG 128 × 128.

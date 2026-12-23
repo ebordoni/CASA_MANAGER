@@ -22,8 +22,12 @@ Le entità e i campi sono documentati da `/api/openapi.json` e `shared/model.ts`
 ## Documenti
 
 - `POST /api/documents/:id/versions`: multipart con un campo file; header `If-Match: <revisione documento>`. Massimo 25 MB. Ogni upload crea una versione nuova e invalida la verifica; un hash già presente risponde 409.
+- Il parametro `attachment=new` crea un allegato indipendente. Passare `attachment=<UUID>` per aggiungere una versione a un allegato esistente. La risposta include `attachment_id`, `attachment_version` e `documentRevision`, da usare nel successivo `If-Match`. Il client carica più file con richieste consecutive e può segnalare esiti parziali.
+- Se il parametro è omesso, l’API conserva il comportamento precedente per documenti privi di allegati o con un solo allegato. Con più allegati restituisce 409 e richiede una scelta esplicita.
+- `POST /api/documents/:id/versions/:versionId/separate` con `{ "revision": 1 }` separa la versione come allegato indipendente. L’ID del file e i collegamenti rimangono invariati.
+- `DELETE /api/documents/:id/attachments/:attachmentId` con `{ "revision": 1 }` elimina l’allegato e le sue versioni, salvo vincoli con altri record.
 - `GET /api/versions/:id/file`: originale come attachment; `?inline=true` consente anteprima soltanto per PDF e immagini. Ogni lettura controlla l’hash.
-- `GET /api/documents/compare?before=<versionId>&after=<versionId>`: confronto metadati e hash di versioni appartenenti allo stesso documento.
+- `GET /api/documents/compare?before=<versionId>&after=<versionId>`: confronto metadati e hash di versioni appartenenti allo stesso allegato.
 
 ## Autenticazione
 

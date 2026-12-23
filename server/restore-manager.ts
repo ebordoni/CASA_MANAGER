@@ -126,6 +126,8 @@ export class RestoreManager {
         z.object({
           id: z.uuid(),
           document_id: z.uuid(),
+          attachment_id: z.uuid(),
+          attachment_version: z.number().int().positive(),
           hash: z.string().regex(/^[a-f0-9]{64}$/),
           size: z
             .number()

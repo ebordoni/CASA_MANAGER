@@ -617,35 +617,83 @@ export function Detail({
   const [preview, setPreview] = useState<Row | null>(null);
   const [comparison, setComparison] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [attachmentToRemove, setAttachmentToRemove] = useState<Row | null>(
+    null,
+  );
   const versions = (data.document_versions ?? [])
     .filter((v) => v.document_id === row.id)
-    .sort((a, b) => Number(b.version) - Number(a.version));
+    .sort(
+      (a, b) => Number(b.attachment_version) - Number(a.attachment_version),
+    );
+  const attachments = new Map<string, Row[]>();
+  for (const version of versions) {
+    const id = String(version.attachment_id);
+    const history = attachments.get(id) ?? [];
+    history.push(version);
+    attachments.set(id, history);
+  }
+  const selectedVersions = versions.filter((v) => comparison.includes(v.id));
   const audit = (data.audit_events ?? [])
     .filter((a) => a.entity === entity && a.entity_id === row.id)
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  async function upload(file: File | null) {
-    if (!file) return;
+  async function upload(files: File[], attachment: string) {
+    if (!files.length) return;
+    setUploading(true);
+    setError(null);
+    let revision = row.revision;
+    let uploaded = 0;
+    const failures: string[] = [];
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.append("file", file);
+        try {
+          const saved = await api<{ documentRevision: number }>(
+            `documents/${row.id}/versions?attachment=${encodeURIComponent(attachment)}`,
+            {
+              method: "POST",
+              body: form,
+              headers: { "If-Match": String(revision) },
+            },
+          );
+          revision = saved.documentRevision;
+          uploaded++;
+          notifications.show({ title: "File caricato", message: file.name });
+        } catch (e) {
+          failures.push(`${file.name}: ${(e as Error).message}`);
+        }
+      }
+      if (uploaded) await refresh();
+    } catch (e) {
+      failures.push((e as Error).message);
+    } finally {
+      if (failures.length) setError(failures.join("\n"));
+      setUploading(false);
+    }
+  }
+
+  async function changeAttachment(version: Row, removeFile: boolean) {
     setUploading(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      await api(`documents/${row.id}/versions`, {
-        method: "POST",
-        body: form,
-        headers: { "If-Match": String(row.revision) },
+      const endpoint = removeFile
+        ? `documents/${row.id}/attachments/${version.attachment_id}`
+        : `documents/${row.id}/versions/${version.id}/separate`;
+      await api(endpoint, {
+        method: removeFile ? "DELETE" : "POST",
+        body: JSON.stringify({ revision: row.revision }),
       });
+      setAttachmentToRemove(null);
+      setComparison([]);
       await refresh();
-      notifications.show({
-        title: "Versione caricata",
-        message: "Il documento resta da verificare manualmente.",
-      });
     } catch (e) {
+      setAttachmentToRemove(null);
       setError((e as Error).message);
     } finally {
       setUploading(false);
     }
   }
+
   async function remove() {
     try {
       await api(`entities/${entity}/${row.id}`, {
@@ -691,7 +739,7 @@ export function Detail({
           </Button>
         </Group>
         {error && (
-          <Alert color="red" mb="md">
+          <Alert color="red" mb="md" style={{ whiteSpace: "pre-line" }}>
             {error}
           </Alert>
         )}
@@ -699,9 +747,7 @@ export function Detail({
           <Tabs.List>
             <Tabs.Tab value="details">Dettagli</Tabs.Tab>
             {entity === "documents" && (
-              <Tabs.Tab value="files">
-                File e versioni ({versions.length})
-              </Tabs.Tab>
+              <Tabs.Tab value="files">Allegati ({attachments.size})</Tabs.Tab>
             )}
             <Tabs.Tab value="history" leftSection={<IconHistory size={15} />}>
               Cronologia
@@ -727,12 +773,12 @@ export function Detail({
             <Tabs.Panel value="files" pt="lg">
               <Stack>
                 <Alert color="orange">
-                  Il caricamento di un file o di una nuova versione non verifica
-                  il documento. Ogni nuova versione richiede una verifica
-                  manuale.
+                  Ogni modifica agli allegati richiede una nuova verifica
+                  manuale del documento.
                 </Alert>
                 <FileButton
-                  onChange={upload}
+                  multiple
+                  onChange={(files) => void upload(files, "new")}
                   accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.eml,.csv,.docx,.xlsx,.odt"
                 >
                   {(props) => (
@@ -741,72 +787,122 @@ export function Detail({
                       loading={uploading}
                       leftSection={<IconUpload size={16} />}
                     >
-                      Carica{" "}
-                      {versions.length ? "nuova versione" : "file originale"}{" "}
-                      (max 25 MB)
+                      Aggiungi allegati (max 25 MB per file)
                     </Button>
                   )}
                 </FileButton>
-                {versions.map((v) => (
-                  <Paper withBorder p="md" key={v.id}>
+                {Array.from(attachments, ([attachment, history]) => (
+                  <Stack key={attachment} gap="sm">
                     <Group justify="space-between">
-                      <div>
-                        <Text fw={600}>
-                          v{v.version} · {v.filename}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          {formatDate(v.created_at)} ·{" "}
-                          {(Number(v.size) / 1024).toFixed(1)} KB
-                        </Text>
-                      </div>
+                      <Title order={4}>{history[0].filename}</Title>
                       <Group gap="xs">
-                        <ActionIcon
-                          component="a"
-                          href={apiUrl(`versions/${v.id}/file`)}
-                          aria-label="Scarica originale"
-                          variant="light"
+                        <FileButton
+                          onChange={(file) =>
+                            file && void upload([file], attachment)
+                          }
+                          accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.eml,.csv,.docx,.xlsx,.odt"
                         >
-                          <IconArrowDown size={16} />
-                        </ActionIcon>
-                        {(v.mime === "application/pdf" ||
-                          String(v.mime).startsWith("image/")) && (
-                          <ActionIcon
-                            variant="light"
-                            aria-label="Anteprima"
-                            onClick={() => setPreview(v)}
-                          >
-                            <IconEye size={16} />
-                          </ActionIcon>
-                        )}
+                          {(props) => (
+                            <Button
+                              {...props}
+                              variant="light"
+                              disabled={uploading}
+                            >
+                              Carica nuova versione
+                            </Button>
+                          )}
+                        </FileButton>
+                        <Button
+                          variant="subtle"
+                          color="red"
+                          disabled={uploading}
+                          onClick={() => setAttachmentToRemove(history[0])}
+                        >
+                          Elimina allegato
+                        </Button>
                       </Group>
                     </Group>
-                    <Text
-                      size="xs"
-                      c="dimmed"
-                      mt="xs"
-                      style={{ wordBreak: "break-all" }}
-                    >
-                      SHA-256: {v.hash}
-                    </Text>
-                    <Checkbox
-                      mt="xs"
-                      label="Seleziona per confronto"
-                      checked={comparison.includes(v.id)}
-                      onChange={(e) => {
-                        const checked = e.currentTarget.checked;
-                        setComparison((old) =>
-                          checked
-                            ? [
-                                ...old.filter((id) => id !== v.id).slice(-1),
-                                v.id,
-                              ]
-                            : old.filter((id) => id !== v.id),
-                        );
-                      }}
-                    />
-                  </Paper>
+                    {history.map((v) => (
+                      <Paper withBorder p="md" key={v.id}>
+                        <Group justify="space-between">
+                          <div>
+                            <Text fw={600}>
+                              v{v.attachment_version} · {v.filename}
+                            </Text>
+                            <Text size="xs" c="dimmed">
+                              {formatDate(v.created_at)} ·{" "}
+                              {(Number(v.size) / 1024).toFixed(1)} KB
+                            </Text>
+                          </div>
+                          <Group gap="xs">
+                            <ActionIcon
+                              component="a"
+                              href={apiUrl(`versions/${v.id}/file`)}
+                              aria-label="Scarica originale"
+                              variant="light"
+                            >
+                              <IconArrowDown size={16} />
+                            </ActionIcon>
+                            {(v.mime === "application/pdf" ||
+                              String(v.mime).startsWith("image/")) && (
+                              <ActionIcon
+                                variant="light"
+                                aria-label="Anteprima"
+                                onClick={() => setPreview(v)}
+                              >
+                                <IconEye size={16} />
+                              </ActionIcon>
+                            )}
+                          </Group>
+                        </Group>
+                        <Text
+                          size="xs"
+                          c="dimmed"
+                          mt="xs"
+                          style={{ wordBreak: "break-all" }}
+                        >
+                          SHA-256: {v.hash}
+                        </Text>
+                        <Checkbox
+                          mt="xs"
+                          label="Seleziona per confronto"
+                          checked={comparison.includes(v.id)}
+                          onChange={(e) => {
+                            const checked = e.currentTarget.checked;
+                            setComparison((old) =>
+                              checked
+                                ? [
+                                    ...old
+                                      .filter(
+                                        (id) =>
+                                          id !== v.id &&
+                                          history.some(
+                                            (entry) => entry.id === id,
+                                          ),
+                                      )
+                                      .slice(-1),
+                                    v.id,
+                                  ]
+                                : old.filter((id) => id !== v.id),
+                            );
+                          }}
+                        />
+                        {history.length > 1 && (
+                          <Button
+                            mt="xs"
+                            size="xs"
+                            variant="subtle"
+                            disabled={uploading}
+                            onClick={() => void changeAttachment(v, false)}
+                          >
+                            Separa come allegato
+                          </Button>
+                        )}
+                      </Paper>
+                    ))}
+                  </Stack>
                 ))}
-                {comparison.length === 2 && (
+                {selectedVersions.length === 2 && (
                   <Button
                     variant="default"
                     onClick={() => setCompareOpen(true)}
@@ -892,6 +988,36 @@ export function Detail({
         </Stack>
       </Modal>
       <Modal
+        opened={!!attachmentToRemove}
+        onClose={() => setAttachmentToRemove(null)}
+        title="Elimina allegato"
+        centered
+      >
+        <Stack>
+          <Text>
+            Eliminare {attachmentToRemove?.filename} e tutte le sue versioni?
+          </Text>
+          <Group justify="end">
+            <Button
+              variant="default"
+              onClick={() => setAttachmentToRemove(null)}
+            >
+              Annulla
+            </Button>
+            <Button
+              color="red"
+              loading={uploading}
+              onClick={() =>
+                attachmentToRemove &&
+                void changeAttachment(attachmentToRemove, true)
+              }
+            >
+              Elimina allegato
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+      <Modal
         opened={!!preview}
         onClose={() => setPreview(null)}
         title={String(preview?.filename ?? "Anteprima")}
@@ -916,28 +1042,25 @@ export function Detail({
           riscontrate da un professionista.
         </Alert>
         <SimpleGrid cols={{ base: 1, md: 2 }}>
-          {comparison.map((id) => {
-            const v = versions.find((v) => v.id === id)!;
-            return (
-              <div key={id}>
-                <Text fw={600} mb="xs">
-                  v{v.version} · {v.filename}
-                </Text>
-                {v.mime === "application/pdf" ||
-                String(v.mime).startsWith("image/") ? (
-                  <iframe
-                    className="preview-frame"
-                    title={`Versione ${v.version}`}
-                    src={apiUrl(`versions/${v.id}/file?inline=true`)}
-                  />
-                ) : (
-                  <Button component="a" href={apiUrl(`versions/${v.id}/file`)}>
-                    Scarica per confrontare
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+          {selectedVersions.map((v) => (
+            <div key={v.id}>
+              <Text fw={600} mb="xs">
+                v{v.attachment_version} · {v.filename}
+              </Text>
+              {v.mime === "application/pdf" ||
+              String(v.mime).startsWith("image/") ? (
+                <iframe
+                  className="preview-frame"
+                  title={`Versione ${v.attachment_version}`}
+                  src={apiUrl(`versions/${v.id}/file?inline=true`)}
+                />
+              ) : (
+                <Button component="a" href={apiUrl(`versions/${v.id}/file`)}>
+                  Scarica per confrontare
+                </Button>
+              )}
+            </div>
+          ))}
         </SimpleGrid>
       </Modal>
     </>

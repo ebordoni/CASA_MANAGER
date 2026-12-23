@@ -147,18 +147,24 @@ export function App() {
       throw e;
     }
   }, []);
+  const checkSession = useCallback(async () => {
+    try {
+      const session = await api<{ authenticated: boolean; required: boolean }>(
+        "auth/status",
+      );
+      setAuth(session.authenticated);
+      setLoginRequired(session.required);
+      if (session.authenticated) await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [refresh]);
   useEffect(() => {
-    void api<{ authenticated: boolean; required: boolean }>("auth/status")
-      .then((s) => {
-        setAuth(s.authenticated);
-        setLoginRequired(s.required);
-        if (s.authenticated) void refresh().catch(() => {});
-      })
-      .catch((e) => setError((e as Error).message));
+    void checkSession();
     const handler = () => setAuth(false);
     window.addEventListener("auth-required", handler);
     return () => window.removeEventListener("auth-required", handler);
-  }, [refresh]);
+  }, [checkSession]);
   useEffect(() => {
     const handle = () => setPage(location.hash.slice(1) || "dashboard");
     window.addEventListener("hashchange", handle);
@@ -233,7 +239,7 @@ export function App() {
               <Button
                 mt="md"
                 variant="light"
-                onClick={() => void refresh().catch(() => {})}
+                onClick={() => void checkSession()}
               >
                 Riprova
               </Button>

@@ -1,5 +1,5 @@
 import PDFDocument from "pdfkit";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -72,7 +72,7 @@ export function createArchive(db: Database, fullBackup = true) {
     JSON.stringify(snapshot, null, 2),
     { mode: 0o600 },
   );
-  const archive = archiver("zip", { zlib: { level: 6 } });
+  const archive = new ZipArchive({ zlib: { level: 6 } });
   archive.file(resolve(temp, "manifest.json"), { name: "manifest.json" });
   archive.file(resolve(temp, "export.json"), { name: "export.json" });
   if (fullBackup)
@@ -112,9 +112,10 @@ export function pdfReport(service: Service, scope: string) {
     info: { Title: "home manager · Report operazione", Author: "home manager" },
   });
   const data = db.snapshot();
-  const operation = data.operations[0];
+  const operation =
+    data.operations.length === 1 ? data.operations[0] : undefined;
   pdf.fillColor("#123b37").fontSize(23).text("home manager");
-  pdf.fontSize(16).text(String(operation?.title ?? "Report operazione"));
+  pdf.fontSize(16).text(String(operation?.title ?? "Report operazioni"));
   pdf
     .moveDown()
     .fontSize(9)

@@ -178,6 +178,7 @@ export class Service {
       if (
         oldState &&
         state &&
+        before?.status !== row.status &&
         (Number(state.rank) < Number(oldState.rank) ||
           Number(state.rank) > Number(oldState.rank) + 1 ||
           state.terminal === "yes") &&
@@ -253,6 +254,11 @@ export class Service {
           "Una data effettiva non può essere futura",
         );
     }
+    if (entity === "task_items" && row.status !== "completed")
+      assert(
+        this.db.get("tasks", String(row.task_id))?.status !== "completed",
+        "Riaprire l’attività prima di aggiungere o riaprire una voce della checklist",
+      );
     if (entity === "tasks" && row.status === "completed") {
       const dependencies = this.db
         .list("task_dependencies")
@@ -327,13 +333,22 @@ export class Service {
         .list(entity)
         .filter((d) => d.id !== row.id)
         .concat(row);
-      const visit = (id: string, path: Set<string>) => {
-        assert(!path.has(id), "La dipendenza crea un ciclo");
-        const nextPath = new Set(path).add(id);
-        for (const link of all.filter((d) => d[source] === id))
-          visit(String(link.prerequisite_id), nextPath);
-      };
-      visit(String(row[source]), new Set());
+      const dependencies = new Map<string, string[]>();
+      for (const link of all) {
+        const from = String(link[source]);
+        const targets = dependencies.get(from) ?? [];
+        targets.push(String(link.prerequisite_id));
+        dependencies.set(from, targets);
+      }
+      const visited = new Set<string>();
+      const pending = [String(row.prerequisite_id)];
+      while (pending.length) {
+        const id = pending.pop()!;
+        assert(id !== row[source], "La dipendenza crea un ciclo");
+        if (visited.has(id)) continue;
+        visited.add(id);
+        for (const target of dependencies.get(id) ?? []) pending.push(target);
+      }
       if (entity === "transaction_dependencies" && row.status === "verified")
         verifyEvidence(row.evidence_id);
     }

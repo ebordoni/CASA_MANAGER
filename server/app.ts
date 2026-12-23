@@ -107,6 +107,8 @@ export async function buildApp(options: Options) {
         options.ingressOnly && typeof host === "string"
           ? host
           : request.headers.host;
+      if (origin && !URL.canParse(origin))
+        throw new AppError(403, "Origine della richiesta non consentita");
       if (
         origin &&
         (options.ingressOnly && typeof host !== "string"
@@ -320,12 +322,43 @@ export async function buildApp(options: Options) {
       .int()
       .positive()
       .parse(request.headers["if-match"]);
+    const { attachment } = z
+      .object({
+        attachment: z.union([z.literal("new"), z.uuid()]).optional(),
+      })
+      .parse(request.query);
     const part = await request.file();
     if (!part) throw new AppError(422, "Selezionare un file");
     const buffer = await part.toBuffer();
     assertGeneration(request);
-    return docs.upload(id, part.filename, buffer, revision);
+    return docs.upload(id, part.filename, buffer, revision, attachment);
   });
+  app.post(
+    "/api/documents/:id/versions/:versionId/separate",
+    async (request) => {
+      const { id, versionId } = z
+        .object({ id: z.uuid(), versionId: z.uuid() })
+        .parse(request.params);
+      const { revision } = z
+        .object({ revision: z.number().int().positive() })
+        .strict()
+        .parse(request.body);
+      return docs.separate(id, versionId, revision);
+    },
+  );
+  app.delete(
+    "/api/documents/:id/attachments/:attachmentId",
+    async (request) => {
+      const { id, attachmentId } = z
+        .object({ id: z.uuid(), attachmentId: z.uuid() })
+        .parse(request.params);
+      const { revision } = z
+        .object({ revision: z.number().int().positive() })
+        .strict()
+        .parse(request.body);
+      return docs.removeAttachment(id, attachmentId, revision);
+    },
+  );
   app.get("/api/versions/:id/file", async (request, reply) => {
     const { id } = z.object({ id: z.uuid() }).parse(request.params);
     const query = z

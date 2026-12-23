@@ -11,8 +11,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { buildApp } from "../server/app.js";
+import { Database } from "../server/database.js";
 import { createArchive, csv } from "../server/reports.js";
 import { restoreArchive } from "../server/backup.js";
 import {
@@ -503,6 +504,20 @@ test("backup e ripristino: round-trip di database, documenti e hash; nessuna sov
     Buffer.from("Archivio privato di test"),
     doc.revision,
   );
+  const attachment = f.docs.upload(
+    doc.id,
+    "ricevuta-2.txt",
+    Buffer.from("Secondo allegato"),
+    v.documentRevision,
+    "new",
+  );
+  const latest = f.docs.upload(
+    doc.id,
+    "ricevuta-2-rev.txt",
+    Buffer.from("Seconda versione del secondo allegato"),
+    attachment.documentRevision,
+    String(attachment.attachment_id),
+  );
   const archive = createArchive(f.db);
   const zip = join(f.root, "backup.zip");
   const complete = pipeline(archive, createWriteStream(zip));
@@ -510,7 +525,7 @@ test("backup e ripristino: round-trip di database, documenti e hash; nessuna sov
   await complete;
   const into = join(f.root, "restored");
   const restored = await restoreArchive(zip, into);
-  assert.equal(restored.files, 1);
+  assert.equal(restored.files, 3);
   assert.ok(
     readFileSync(resolve(into, "documents", String(v.hash))).equals(
       Buffer.from("Archivio privato di test"),
@@ -519,7 +534,15 @@ test("backup e ripristino: round-trip di database, documenti e hash; nessuna sov
   const app2 = await buildApp({ dataDir: into });
   try {
     assert.equal(app2.db.list("operations").length, 1);
-    assert.equal(app2.db.list("document_versions").length, 1);
+    assert.equal(app2.db.list("document_versions").length, 3);
+    assert.equal(
+      app2.db.get("document_versions", latest.id)?.attachment_id,
+      attachment.attachment_id,
+    );
+    assert.equal(
+      app2.db.get("document_versions", latest.id)?.attachment_version,
+      2,
+    );
     assert.equal(app2.db.list("operations")[0].id, f.operation.id);
   } finally {
     await app2.app.close();
@@ -528,7 +551,7 @@ test("backup e ripristino: round-trip di database, documenti e hash; nessuna sov
 });
 test("ripristino rifiuta percorsi estranei al formato prima di scrivere fuori dallo staging", async (t) => {
   const f = await fixture(t);
-  const archive = archiver("zip");
+  const archive = new ZipArchive();
   const zip = join(f.root, "invalid.zip");
   const complete = pipeline(archive, createWriteStream(zip));
   archive.append("malicious", { name: "outside.txt" });
@@ -640,4 +663,173 @@ test("scritture Ingress riconoscono l’origine senza presumere header proxy opz
     payload: { title: "Richiesta esterna" },
   });
   assert.equal(no.statusCode, 403);
+});
+
+test("una transazione chiusa si può aggiornare senza riconfermare lo stesso stato", async (t) => {
+  const f = await fixture(t);
+  const closed = f.db
+    .list("transaction_states")
+    .find((s) => s.terminal === "yes")!;
+  const purchase = f.update(
+    "transactions",
+    f.purchase,
+    {
+      status: closed.id,
+      deed_actual: localToday(),
+      final_price: 20000000,
+    },
+    true,
+  );
+  assert.equal(
+    f.update("transactions", purchase, { notes: "Nota aggiunta" }).notes,
+    "Nota aggiunta",
+  );
+});
+
+test("la checklist di un’attività completata non può tornare incompleta", async (t) => {
+  const f = await fixture(t);
+  const task = f.service.save("tasks", {
+    operation_id: f.operation.id,
+    title: "Attività conclusa",
+  });
+  const item = f.service.save("task_items", {
+    task_id: task.id,
+    title: "Controllo",
+    status: "completed",
+  });
+  const completed = f.update("tasks", task, { status: "completed" });
+  assert.throws(
+    () => f.update("task_items", item, { status: "todo" }),
+    /Riaprire l’attività/,
+  );
+  assert.throws(
+    () =>
+      f.service.save("task_items", {
+        task_id: task.id,
+        title: "Nuovo controllo",
+        status: "todo",
+      }),
+    /Riaprire l’attività/,
+  );
+  f.update("tasks", completed, { status: "todo" });
+  assert.equal(f.update("task_items", item, { status: "todo" }).status, "todo");
+});
+
+test("un’origine malformata è rifiutata con 403", async (t) => {
+  const { app } = await fixture(t);
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/auth/logout",
+    headers: { origin: "null" },
+  });
+  assert.equal(response.statusCode, 403);
+});
+
+test("gli allegati hanno storici indipendenti e si possono separare senza cambiare ID", async (t) => {
+  const f = await fixture(t);
+  const doc = f.db.list("documents")[0];
+  const base = `/api/documents/${doc.id}`;
+  async function upload(attachment: string, revision: number, content: string) {
+    const boundary = "attachment-test-boundary";
+    const response = await f.app.inject({
+      method: "POST",
+      url: `${base}/versions?attachment=${attachment}`,
+      headers: {
+        "content-type": `multipart/form-data; boundary=${boundary}`,
+        "if-match": String(revision),
+      },
+      payload: `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="prova.txt"\r\n\r\n${content}\r\n--${boundary}--\r\n`,
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    return response.json<Row & { documentRevision: number }>();
+  }
+  const first = await upload("new", doc.revision, "Primo");
+  const second = await upload("new", first.documentRevision, "Secondo");
+  const revision = await upload(
+    String(first.attachment_id),
+    second.documentRevision,
+    "Revisione del primo",
+  );
+  assert.notEqual(first.attachment_id, second.attachment_id);
+  assert.deepEqual(
+    [
+      first.attachment_version,
+      second.attachment_version,
+      revision.attachment_version,
+    ],
+    [1, 1, 2],
+  );
+  assert.throws(() => f.docs.compare(first.id, second.id), /stesso allegato/);
+  const separate = (documentRevision: number) =>
+    f.app.inject({
+      method: "POST",
+      url: `${base}/versions/${revision.id}/separate`,
+      payload: { revision: documentRevision },
+    });
+  assert.equal((await separate(doc.revision)).statusCode, 409);
+  assert.equal(
+    f.db.get("document_versions", revision.id)?.attachment_id,
+    first.attachment_id,
+  );
+  assert.equal((await separate(revision.documentRevision)).statusCode, 200);
+  const moved = f.docs.read(revision.id).version;
+  assert.notEqual(moved.attachment_id, first.attachment_id);
+  assert.equal(moved.attachment_version, 1);
+  const current = f.db.get("documents", doc.id)!;
+  const removed = await f.app.inject({
+    method: "DELETE",
+    url: `${base}/attachments/${second.attachment_id}`,
+    payload: { revision: current.revision },
+  });
+  assert.equal(removed.statusCode, 200, removed.body);
+  assert.equal(f.db.get("document_versions", second.id), undefined);
+  assert.equal(f.docs.read(first.id).buffer.toString(), "Primo");
+  assert.equal(
+    f.docs.read(revision.id).buffer.toString(),
+    "Revisione del primo",
+  );
+});
+
+test("la migrazione raggruppa le vecchie versioni mantenendo riferimenti e numeri", async (t) => {
+  const f = await fixture(t);
+  const doc = f.db.list("documents")[0];
+  const first = f.docs.upload(
+    doc.id,
+    "legacy.txt",
+    Buffer.from("Prima"),
+    doc.revision,
+  );
+  const second = f.docs.upload(
+    doc.id,
+    "legacy.txt",
+    Buffer.from("Seconda"),
+    first.documentRevision,
+  );
+  f.db.sql.exec(`
+    DROP INDEX idx_document_attachment_version;
+    ALTER TABLE document_versions DROP COLUMN attachment_version;
+    ALTER TABLE document_versions DROP COLUMN attachment_id;
+    DELETE FROM migrations WHERE version = 3;
+  `);
+  const migrated = new Database(f.db.dataDir);
+  try {
+    assert.equal(
+      migrated.get("document_versions", first.id)?.attachment_id,
+      doc.id,
+    );
+    assert.equal(
+      migrated.get("document_versions", second.id)?.attachment_id,
+      doc.id,
+    );
+    assert.equal(
+      migrated.get("document_versions", second.id)?.attachment_version,
+      2,
+    );
+    assert.equal(
+      migrated.get("document_versions", second.id)?.hash,
+      second.hash,
+    );
+  } finally {
+    migrated.close();
+  }
 });
