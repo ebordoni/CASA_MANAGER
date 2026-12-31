@@ -1,6 +1,6 @@
 # home manager
 
-Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.4.0**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
+Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.6.1**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
 
 Il packaging Home Assistant richiede il collaudo sull’installazione reale.
 
@@ -57,6 +57,8 @@ Aprire `http://127.0.0.1:3088`. Compose pubblica solo sull’interfaccia loopbac
 - Documenti richiesti/mancanti, più allegati caricabili insieme (25 MB per file), storico separato per allegato, SHA-256, duplicati, anteprime e confronto visivo di PDF/immagini, download originale e collegamenti a obblighi, attività e pagamenti.
 - Calendario mensile e settimanale, scadenze contrattuali separate, attività ricorrenti, checklist interne, dipendenze senza cicli e promemoria nell’app.
 - Contratti, clausole, obblighi con evidenza richiesta, cronologia e segnalazione delle modifiche. Nuove versioni di una prova invalidano le verifiche collegate.
+- Condizioni bancarie e costi accessori per preventivo di mutuo, con stima su un orizzonte comune e costi a consumo calcolati dagli utilizzi annui attesi.
+- Preventivi assicurativi collegati alle offerte di mutuo, con premio, periodicità, richiesta della banca e inclusione nel TAEG.
 - Più pratiche e offerte mutuo, rata stimata con ammortamento alla francese, TAN/TAEG distinti, delibera distinta dall’erogazione.
 - Scenari modificabili, fabbisogno, riserva, proventi netti, rata, movimenti e calendario finanziario con saldi sconosciuti espliciti e ordine prudenziale dei trasferimenti nella stessa giornata.
 - Lavori, fornitori, preventivi confrontabili, scelta motivata, comunicazioni e decisioni.
@@ -103,7 +105,7 @@ Prima di aggiornare: scaricare un backup verificabile e arrestare il servizio. A
 npm test
 npm run build
 npm audit --omit=dev
-docker build -t home-manager:0.4.0 .
+docker build -t home-manager:0.6.1 .
 node scripts/container-smoke.mjs
 ```
 

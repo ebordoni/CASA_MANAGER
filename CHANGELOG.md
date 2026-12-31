@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 - 2026-12-31
+
+- Condizioni e costi bancari accessori collegati alle offerte di mutuo, con riferimenti ai documenti e dettagli su soglie ed esenzioni.
+- Confronto delle offerte su un orizzonte comune per costi una tantum, periodici e a consumo. Le voci incomplete sono segnalate e i costi accessori restano separati da TAEG, rate e polizze.
+
+- Offerte assicurative collegate ai preventivi di mutuo, con copertura, premio, periodicità, richiesta della banca, inclusione nel TAEG e documento di riferimento.
+- Polizze visibili accanto alla proposta di mutuo nel confronto e gestibili dalla scheda Offerte assicurative. I premi sono mostrati separatamente dai costi stimati del mutuo.
+
 ## 0.4.0 - 2026-12-23
 
 - Più allegati per documento, selezione multipla e storico delle versioni per singolo allegato.

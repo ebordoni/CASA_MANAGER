@@ -41,7 +41,7 @@ export class Database {
     const current =
       this.sql.prepare("SELECT MAX(version) AS version FROM migrations").get()
         ?.version ?? 0;
-    if (Number(current) > 3) {
+    if (Number(current) > 5) {
       this.sql.close();
       throw new Error(
         "Schema database più recente dell’app: usare una versione compatibile o ripristinare il backup precedente.",
@@ -85,6 +85,36 @@ export class Database {
         this.sql
           .prepare("INSERT INTO migrations VALUES(?,?)")
           .run(3, new Date().toISOString());
+      });
+    if (Number(current) < 4)
+      this.atomic(() => {
+        this.sql.exec(
+          readFileSync(
+            new URL(
+              "../migrations/004_mortgage_insurance_offers.sql",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+        );
+        this.sql
+          .prepare("INSERT INTO migrations VALUES(?,?)")
+          .run(4, new Date().toISOString());
+      });
+    if (Number(current) < 5)
+      this.atomic(() => {
+        this.sql.exec(
+          readFileSync(
+            new URL(
+              "../migrations/005_mortgage_offer_conditions.sql",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+        );
+        this.sql
+          .prepare("INSERT INTO migrations VALUES(?,?)")
+          .run(5, new Date().toISOString());
       });
     if (this.sql.prepare("PRAGMA foreign_key_check").all().length) {
       this.sql.close();

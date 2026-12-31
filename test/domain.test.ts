@@ -1,3 +1,4 @@
+import { estimateMortgageOfferCosts } from "../shared/mortgage-costs.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -809,7 +810,10 @@ test("la migrazione raggruppa le vecchie versioni mantenendo riferimenti e numer
     DROP INDEX idx_document_attachment_version;
     ALTER TABLE document_versions DROP COLUMN attachment_version;
     ALTER TABLE document_versions DROP COLUMN attachment_id;
-    DELETE FROM migrations WHERE version = 3;
+    DROP TABLE mortgage_offer_costs;
+    DROP TABLE mortgage_offer_conditions;
+    DROP TABLE mortgage_insurance_offers;
+    DELETE FROM migrations WHERE version >= 3;
   `);
   const migrated = new Database(f.db.dataDir);
   try {
@@ -832,4 +836,136 @@ test("la migrazione raggruppa le vecchie versioni mantenendo riferimenti e numer
   } finally {
     migrated.close();
   }
+});
+
+test("l’API registra più preventivi assicurativi per lo stesso mutuo", async (t) => {
+  const f = await fixture(t);
+  const mortgage = f.db.list("mortgages")[0];
+  const offer = f.service.save("mortgage_offers", {
+    title: "Mutuo di prova",
+    mortgage_id: mortgage.id,
+  });
+  const url = "/api/entities/mortgage_insurance_offers";
+  const contract = {
+    title: "Incendio",
+    coverage_type: "fire",
+    premium: 12345,
+    premium_frequency: "annual",
+    bank_requirement: "yes",
+    included_in_taeg: "no",
+  };
+  assert.equal(
+    (await f.app.inject({ method: "POST", url, payload: contract })).statusCode,
+    422,
+  );
+  const created = await f.app.inject({
+    method: "POST",
+    url,
+    payload: { ...contract, mortgage_offer_id: offer.id },
+  });
+  assert.equal(created.statusCode, 201, created.body);
+  const life = await f.app.inject({
+    method: "POST",
+    url,
+    payload: {
+      title: "Vita",
+      coverage_type: "life",
+      mortgage_offer_id: offer.id,
+      included_in_taeg: null,
+    },
+  });
+  assert.equal(life.statusCode, 201, life.body);
+  assert.equal(life.json().included_in_taeg, "unverified");
+  assert.equal(created.json().premium, 12345);
+  const read = await f.app.inject({ method: "GET", url });
+  assert.deepEqual(
+    read.json<Row[]>().map((row) => row.mortgage_offer_id),
+    [offer.id, offer.id],
+  );
+  const deleted = await f.app.inject({
+    method: "DELETE",
+    url: `/api/entities/mortgage_offers/${offer.id}`,
+    payload: { revision: offer.revision, confirmTitle: offer.title },
+  });
+  assert.equal(deleted.statusCode, 409);
+});
+
+test("condizioni e commissioni seguono il preventivo e il confronto lascia visibili le voci incomplete", async (t) => {
+  const f = await fixture(t);
+  const offer = f.service.save("mortgage_offers", { title: "Mutuo con conto" });
+  const save = (entity: string, payload: Record<string, Scalar>) =>
+    f.app.inject({
+      method: "POST",
+      url: `/api/entities/${entity}`,
+      payload: { mortgage_offer_id: offer.id, ...payload },
+    });
+  const condition = await save("mortgage_offer_conditions", {
+    title: "Conto cointestato",
+    bank_requirement: "yes",
+    notes: "Accredito di entrambi gli stipendi",
+  });
+  assert.equal(condition.statusCode, 201, condition.body);
+  const costInputs: Record<string, Scalar>[] = [
+    {
+      title: "Apertura",
+      category: "account_opening",
+      amount: 5000,
+      frequency: "one_off",
+    },
+    {
+      title: "Canone",
+      category: "account_fee",
+      amount: 600,
+      frequency: "monthly",
+    },
+    {
+      title: "Bonifici",
+      category: "transfer",
+      amount: 100,
+      frequency: "per_use",
+      annual_uses: 10,
+    },
+    { title: "Carte", category: "card", amount: 2400, frequency: "annual" },
+    {
+      title: "Prelievi",
+      category: "withdrawal",
+      amount: 200,
+      frequency: "per_use",
+    },
+  ];
+  for (const cost of costInputs) {
+    const response = await save("mortgage_offer_costs", cost);
+    assert.equal(response.statusCode, 201, response.body);
+  }
+  assert.equal(
+    (await save("mortgage_offer_costs", { ...costInputs[0], annual_uses: 1 }))
+      .statusCode,
+    422,
+  );
+  assert.equal(
+    (await save("mortgage_offer_costs", { ...costInputs[2], annual_uses: 1.5 }))
+      .statusCode,
+    422,
+  );
+  const data = (await f.app.inject("/api/bootstrap")).json().data;
+  assert.equal(data.mortgage_offer_conditions[0].mortgage_offer_id, offer.id);
+  assert.deepEqual(estimateMortgageOfferCosts(data.mortgage_offer_costs, 5), {
+    total: 58000,
+    missing: 1,
+  });
+  assert.deepEqual(estimateMortgageOfferCosts(data.mortgage_offer_costs, 1), {
+    total: 15600,
+    missing: 1,
+  });
+  assert.deepEqual(estimateMortgageOfferCosts([], 5), {
+    total: null,
+    missing: 0,
+  });
+  const withdrawals = data.mortgage_offer_costs.find(
+    (cost: Row) => cost.category === "withdrawal",
+  );
+  assert.deepEqual(
+    estimateMortgageOfferCosts([{ ...withdrawals, annual_uses: 0 }], 5),
+    { total: 0, missing: 0 },
+  );
 });

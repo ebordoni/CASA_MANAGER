@@ -27,6 +27,14 @@ export class Service {
     // Fill absent optional fields explicitly. PUT is a full replacement, not a patch.
     for (const [key, field] of Object.entries(entities[entity].fields))
       if (data[key] === undefined) data[key] = field.default ?? null;
+    if (entity === "mortgage_insurance_offers") {
+      data.bank_requirement ??= "unverified";
+      data.premium_frequency ??= "unverified";
+      data.included_in_taeg ??= "unverified";
+    }
+    if (entity === "mortgage_offer_conditions")
+      data.bank_requirement ??= "unverified";
+    if (entity === "mortgage_offer_costs") data.frequency ??= "unverified";
     const before = id ? this.db.get(entity, id) : undefined;
     if (id && !before) throw new AppError(404, "Elemento non trovato");
     const row = { ...before, ...data } as Row;
@@ -239,6 +247,11 @@ export class Service {
       assert(
         Number.isInteger(row.years) && Number(row.years) >= 1,
         "La durata deve essere un numero intero di anni da 1 a 50",
+      );
+    if (entity === "mortgage_offer_costs" && row.annual_uses !== null)
+      assert(
+        row.frequency === "per_use" && Number.isInteger(row.annual_uses),
+        "Indicare un numero intero di operazioni annue solo per le voci a consumo",
       );
     if (entity === "movements") {
       assert(

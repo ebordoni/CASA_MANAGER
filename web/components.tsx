@@ -420,13 +420,27 @@ export function Editor({
             )}
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               {Object.entries(def.fields).map(([key, f]) => {
+                const usageField =
+                  entity === "mortgage_offer_costs" && key === "annual_uses";
+                if (usageField && form.values.frequency !== "per_use")
+                  return null;
                 const common = {
                   label: f.label,
                   withAsterisk: f.required,
                   error: form.errors[key],
                 };
                 const value = form.values[key];
-                const change = (v: Scalar) => form.setFieldValue(key, v);
+                const change = (v: Scalar) => {
+                  if (
+                    entity === "mortgage_offer_costs" &&
+                    key === "frequency" &&
+                    v !== "per_use"
+                  ) {
+                    form.setValues({ frequency: v, annual_uses: null });
+                  } else {
+                    form.setFieldValue(key, v);
+                  }
+                };
                 if (f.ref) {
                   const refs =
                     f.ref === "document_versions"
@@ -518,7 +532,8 @@ export function Editor({
                       }
                       min={0}
                       max={f.max}
-                      decimalScale={f.type === "money" ? 2 : 4}
+                      allowDecimal={!usageField}
+                      decimalScale={f.type === "money" ? 2 : usageField ? 0 : 4}
                       thousandSeparator="."
                       decimalSeparator=","
                       suffix={f.type === "money" ? " €" : undefined}

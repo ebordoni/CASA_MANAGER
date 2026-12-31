@@ -32,6 +32,7 @@ export function scoped(data: Data, entity: string, operationId: string): Row[] {
       ["task_id", "tasks"],
       ["work_id", "works"],
       ["mortgage_id", "mortgages"],
+      ["mortgage_offer_id", "mortgage_offers"],
       ["document_id", "documents"],
     ];
     for (const [key, target] of paths)

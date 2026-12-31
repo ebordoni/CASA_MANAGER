@@ -19,6 +19,14 @@ Le entità e i campi sono documentati da `/api/openapi.json` e `shared/model.ts`
 - `GET /api/cash/:operationId`: saldo apertura noto/ignoto, progressione effettiva/prevista e movimenti esclusi.
 - `GET /api/reminders`: promemoria interni secondo i preavvisi configurati.
 
+## Offerte assicurative per mutuo
+
+L’entità `mortgage_insurance_offers` usa le rotte CRUD generiche, a partire da `/api/entities/mortgage_insurance_offers`. Il campo obbligatorio `mortgage_offer_id` identifica il preventivo di mutuo. Il premio è in centesimi per la periodicità indicata. `bank_requirement` e `included_in_taeg` distinguono `yes`, `no` e `unverified`. I premi restano separati dai calcoli del mutuo.
+
+## Condizioni e costi bancari accessori
+
+Le entità `mortgage_offer_conditions` e `mortgage_offer_costs` usano le rotte CRUD generiche. In entrambe, `mortgage_offer_id` è obbligatorio. L’importo è in centesimi per la periodicità indicata. Per `per_use`, `annual_uses` è il numero intero di operazioni annue a pagamento, anche zero. Se importo, periodicità o utilizzi necessari non sono noti, la vista indica che il costo non è ancora stimabile.
+
 ## Documenti
 
 - `POST /api/documents/:id/versions`: multipart con un campo file; header `If-Match: <revisione documento>`. Massimo 25 MB. Ogni upload crea una versione nuova e invalida la verifica; un hash già presente risponde 409.

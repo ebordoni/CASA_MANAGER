@@ -14,6 +14,7 @@ import {
   Menu,
   Modal,
   NavLink,
+  NumberInput,
   Paper,
   PasswordInput,
   Progress,
@@ -58,10 +59,12 @@ import {
 } from "@tabler/icons-react";
 import {
   entities,
+  labels,
   moneyFormat,
   monthlyPayment,
   type Row,
 } from "../shared/model";
+import { estimateMortgageOfferCosts } from "../shared/mortgage-costs";
 import { api, apiUrl } from "./api";
 import { Detail, Editor, EntityPanel, Status, formatDate } from "./components";
 import { BackupRestore } from "./BackupRestore";
@@ -734,8 +737,28 @@ export function App() {
       </Stack>
     ) : page === "mortgages" ? (
       <Stack>
-        <MortgageComparison rows={rows("mortgage_offers")} />
-        {tabbed([{ entity: "mortgages" }, { entity: "mortgage_offers" }])}
+        <MortgageComparison
+          rows={rows("mortgage_offers")}
+          insurance={rows("mortgage_insurance_offers")}
+          conditions={rows("mortgage_offer_conditions")}
+          costs={rows("mortgage_offer_costs")}
+          addAccessory={(entity, offer) =>
+            setEditor({ entity, preset: { mortgage_offer_id: offer.id } })
+          }
+          addInsurance={(offer) =>
+            setEditor({
+              entity: "mortgage_insurance_offers",
+              preset: { mortgage_offer_id: offer.id },
+            })
+          }
+        />
+        {tabbed([
+          { entity: "mortgages" },
+          { entity: "mortgage_offers" },
+          { entity: "mortgage_insurance_offers" },
+          { entity: "mortgage_offer_conditions" },
+          { entity: "mortgage_offer_costs" },
+        ])}
       </Stack>
     ) : page === "finance" ? (
       <FinancePage
@@ -1345,7 +1368,30 @@ function CalendarPage({
   );
 }
 
-function MortgageComparison({ rows }: { rows: Row[] }) {
+function MortgageComparison({
+  rows,
+  insurance,
+  conditions,
+  costs,
+  addInsurance,
+  addAccessory,
+}: {
+  rows: Row[];
+  insurance: Row[];
+  conditions: Row[];
+  costs: Row[];
+  addInsurance: (offer: Row) => void;
+  addAccessory: (
+    entity: "mortgage_offer_conditions" | "mortgage_offer_costs",
+    offer: Row,
+  ) => void;
+}) {
+  const [years, setYears] = useState<number | string>(5);
+  const validYears =
+    typeof years === "number" &&
+    Number.isInteger(years) &&
+    years >= 1 &&
+    years <= 50;
   return (
     <Paper withBorder p="lg">
       <Title order={3} mb="sm">
@@ -1353,61 +1399,202 @@ function MortgageComparison({ rows }: { rows: Row[] }) {
       </Title>
       <Text size="sm" c="dimmed" mb="lg">
         Rate calcolate con ammortamento alla francese sul TAN. TAEG e costi
-        devono essere confrontati con le offerte della banca.
+        devono essere confrontati con le offerte della banca. I premi delle
+        polizze sono mostrati separatamente.
       </Text>
       {!rows.length ? (
         <Text c="dimmed">
           Aggiungi le offerte ricevute per confrontarle qui.
         </Text>
       ) : (
-        <Table.ScrollContainer minWidth={600}>
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Offerta</Table.Th>
-                <Table.Th>Importo</Table.Th>
-                <Table.Th>TAN / TAEG</Table.Th>
-                <Table.Th>Rata stimata</Table.Th>
-                <Table.Th>Rata banca</Table.Th>
-                <Table.Th>Interessi stimati + spese</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((row) => {
-                const payment =
-                  typeof row.amount === "number" &&
-                  typeof row.tan === "number" &&
-                  Number(row.years) >= 1
-                    ? monthlyPayment(
-                        row.amount,
-                        Number(row.tan),
-                        Number(row.years),
-                      )
+        <Stack>
+          <NumberInput
+            label="Orizzonte del confronto (anni)"
+            value={years}
+            onChange={setYears}
+            min={1}
+            max={50}
+            allowDecimal={false}
+            w={235}
+          />
+          <Text size="xs" c="dimmed">
+            La stima proietta le tariffe e gli utilizzi annui indicati per tutto
+            il periodo scelto. I costi bancari accessori sono mostrati
+            separatamente da rate, TAEG e polizze.
+          </Text>
+          <Table.ScrollContainer minWidth={1000}>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Offerta</Table.Th>
+                  <Table.Th>Importo</Table.Th>
+                  <Table.Th>TAN / TAEG</Table.Th>
+                  <Table.Th>Rata stimata</Table.Th>
+                  <Table.Th>Rata banca</Table.Th>
+                  <Table.Th>Interessi stimati + spese</Table.Th>
+                  <Table.Th>Assicurazioni</Table.Th>
+                  <Table.Th>Condizioni bancarie</Table.Th>
+                  <Table.Th>Costi bancari accessori</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {rows.map((row) => {
+                  const offerConditions = conditions.filter(
+                    (item) => item.mortgage_offer_id === row.id,
+                  );
+                  const offerCosts = costs.filter(
+                    (item) => item.mortgage_offer_id === row.id,
+                  );
+                  const estimate = validYears
+                    ? estimateMortgageOfferCosts(offerCosts, years)
                     : null;
-                return (
-                  <Table.Tr key={row.id}>
-                    <Table.Td>{String(row.title)}</Table.Td>
-                    <Table.Td>{moneyFormat(row.amount)}</Table.Td>
-                    <Table.Td>
-                      {row.tan ?? "—"}% / {row.taeg ?? "—"}%
-                    </Table.Td>
-                    <Table.Td>{moneyFormat(payment)}</Table.Td>
-                    <Table.Td>{moneyFormat(row.bank_payment)}</Table.Td>
-                    <Table.Td>
-                      {moneyFormat(
-                        payment === null
-                          ? null
-                          : payment * Number(row.years) * 12 -
-                              Number(row.amount) +
-                              Number(row.fees ?? 0),
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
+                  const payment =
+                    typeof row.amount === "number" &&
+                    typeof row.tan === "number" &&
+                    Number(row.years) >= 1
+                      ? monthlyPayment(
+                          row.amount,
+                          Number(row.tan),
+                          Number(row.years),
+                        )
+                      : null;
+                  return (
+                    <Table.Tr key={row.id}>
+                      <Table.Td>{String(row.title)}</Table.Td>
+                      <Table.Td>{moneyFormat(row.amount)}</Table.Td>
+                      <Table.Td>
+                        {row.tan ?? "—"}% / {row.taeg ?? "—"}%
+                      </Table.Td>
+                      <Table.Td>{moneyFormat(payment)}</Table.Td>
+                      <Table.Td>{moneyFormat(row.bank_payment)}</Table.Td>
+                      <Table.Td>
+                        {moneyFormat(
+                          payment === null
+                            ? null
+                            : payment * Number(row.years) * 12 -
+                                Number(row.amount) +
+                                Number(row.fees ?? 0),
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <Stack gap="xs">
+                          {insurance
+                            .filter(
+                              (policy) => policy.mortgage_offer_id === row.id,
+                            )
+                            .map((policy) => (
+                              <div key={policy.id}>
+                                <Text size="sm" fw={600}>
+                                  {policy.title}
+                                </Text>
+                                <Text size="xs" c="dimmed">
+                                  {labels[String(policy.coverage_type)]} ·{" "}
+                                  {moneyFormat(policy.premium)} ·{" "}
+                                  {labels[String(policy.premium_frequency)]}
+                                </Text>
+                                <Text size="xs" c="dimmed">
+                                  {policy.bank_requirement === "yes"
+                                    ? "Richiesta dalla banca"
+                                    : policy.bank_requirement === "no"
+                                      ? "Facoltativa"
+                                      : "Obbligatorietà da verificare"}
+                                  {" · TAEG: "}
+                                  {policy.included_in_taeg === "yes"
+                                    ? "inclusa"
+                                    : policy.included_in_taeg === "no"
+                                      ? "esclusa"
+                                      : "da verificare"}
+                                </Text>
+                              </div>
+                            ))}
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            onClick={() => addInsurance(row)}
+                          >
+                            Aggiungi polizza
+                          </Button>
+                        </Stack>
+                      </Table.Td>
+                      <Table.Td>
+                        <Stack gap="xs" miw={180}>
+                          {offerConditions.map((condition) => (
+                            <div key={condition.id}>
+                              <Text size="sm" fw={600}>
+                                {condition.title}
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                {condition.bank_requirement === "yes"
+                                  ? "Richiesta dalla banca"
+                                  : condition.bank_requirement === "no"
+                                    ? "Facoltativa"
+                                    : "Obbligatorietà da verificare"}
+                              </Text>
+                              {condition.notes && (
+                                <Text size="xs">{condition.notes}</Text>
+                              )}
+                            </div>
+                          ))}
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            onClick={() =>
+                              addAccessory("mortgage_offer_conditions", row)
+                            }
+                          >
+                            Aggiungi condizione
+                          </Button>
+                        </Stack>
+                      </Table.Td>
+                      <Table.Td>
+                        <Stack gap="xs" miw={210}>
+                          {offerCosts.length > 0 && (
+                            <div>
+                              <Text size="sm" fw={600}>
+                                {estimate?.total == null
+                                  ? "Totale da stimare"
+                                  : `${moneyFormat(estimate.total)} in ${years} anni`}
+                              </Text>
+                              {estimate && estimate.missing > 0 && (
+                                <Text size="xs" c="dimmed">
+                                  Voci ancora da stimare: {estimate.missing}
+                                </Text>
+                              )}
+                            </div>
+                          )}
+                          {offerCosts.map((cost) => (
+                            <div key={cost.id}>
+                              <Text size="sm">
+                                {cost.title} · {moneyFormat(cost.amount)}
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                {labels[String(cost.frequency)]}
+                                {cost.frequency === "per_use" &&
+                                  ` · ${cost.annual_uses ?? "?"} operazioni a pagamento/anno`}
+                              </Text>
+                              {cost.notes && (
+                                <Text size="xs">{cost.notes}</Text>
+                              )}
+                            </div>
+                          ))}
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            onClick={() =>
+                              addAccessory("mortgage_offer_costs", row)
+                            }
+                          >
+                            Aggiungi costo
+                          </Button>
+                        </Stack>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Stack>
       )}
     </Paper>
   );
