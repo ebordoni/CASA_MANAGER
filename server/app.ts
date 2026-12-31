@@ -509,7 +509,7 @@ export async function buildApp(options: Options) {
   });
   app.get("/api/openapi.json", async () => ({
     openapi: "3.1.0",
-    info: { title: "home manager REST API", version: APP_VERSION },
+    info: { title: "Operazioni compra-vendita REST API", version: APP_VERSION },
     paths: Object.fromEntries(
       Object.keys(entities).flatMap((entity) => [
         [

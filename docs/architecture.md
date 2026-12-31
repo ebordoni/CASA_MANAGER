@@ -2,7 +2,7 @@
 
 ## Home Assistant
 
-home manager usa la porta interna **8104**, architetture `amd64` e `aarch64`, singolo Dockerfile multistadio, `config.yaml` alla radice (il Supervisor cerca la configurazione anche a questo livello). Non duplica il sorgente in una cartella di packaging. Non chiede `homeassistant_api`: il gestionale non deve comandare dispositivi o leggere stati HA.
+Operazioni compra-vendita usa la porta interna **8104**, architetture `amd64` e `aarch64`, singolo Dockerfile multistadio, `config.yaml` alla radice (il Supervisor cerca la configurazione anche a questo livello). Non duplica il sorgente in una cartella di packaging. Non chiede `homeassistant_api`: il gestionale non deve comandare dispositivi o leggere stati HA.
 
 La base Node non include S6: si usa l’init del container, diversamente dagli add-on con immagini base HA che devono impostare `init: false`. Il backup Supervisor è `cold`. Non vengono copiate impostazioni non necessarie come `host_network`, mount di configurazione o porte per OAuth.
 
@@ -53,4 +53,4 @@ Fonti ufficiali consultate: [Mantine e Vite](https://mantine.dev/guides/vite/), 
 
 ## Compatibilità del nome
 
-Il nome visibile è `home manager`. Lo slug add-on `casa_manager`, il volume Compose `casa_data`, il database `casa.sqlite`, il cookie di sessione e il formato archivio `casa-manager-backup` restano invariati per riconoscere installazioni e backup precedenti. Il nome del servizio Compose e dell’immagine Docker è `home-manager`. Le fixture in `test/fixtures` sono sintetiche e non vengono incluse nell’immagine di produzione.
+Il nome visibile è `Operazioni compra-vendita`. Lo slug add-on `casa_manager`, il volume Compose `casa_data`, il database `casa.sqlite`, il cookie di sessione e il formato archivio `casa-manager-backup` restano invariati per riconoscere installazioni e backup precedenti. Il nome del servizio Compose e dell’immagine Docker è `home-manager`. Le fixture in `test/fixtures` sono sintetiche e non vengono incluse nell’immagine di produzione.

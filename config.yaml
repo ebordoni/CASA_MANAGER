@@ -1,5 +1,5 @@
-name: home manager
-version: "0.6.1"
+name: Operazioni compra-vendita
+version: "0.6.2"
 slug: casa_manager
 description: "Vendita e acquisto casa: documenti, scadenze, mutui e finanze familiari"
 arch:
@@ -9,13 +9,13 @@ startup: application
 boot: auto
 init: true
 timeout: 30
-stage: experimental
+stage: stable
 ingress: true
 ingress_port: 8104
 ingress_entry: index.html
 ingress_stream: true
-panel_icon: mdi:home-switch
-panel_title: home manager
+panel_icon: mdi:key-variant
+panel_title: Operazioni compra-vendita
 panel_admin: true
 watchdog: "http://[HOST]:8104/api/health"
 backup: cold

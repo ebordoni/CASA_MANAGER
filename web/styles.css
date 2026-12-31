@@ -25,8 +25,11 @@ body {
   font-weight: 700;
   letter-spacing: -1px;
 }
-.brand-light {
-  font-weight: 400;
+.header-brand {
+  min-width: 0;
+}
+.brand img {
+  flex: none;
 }
 .mantine-NavLink-root {
   border-radius: 7px;
@@ -252,7 +255,10 @@ button:focus-visible {
     font-size: 24px;
   }
   .brand {
-    font-size: 22px;
+    gap: 6px;
+    font-size: 15px;
+    line-height: 1.15;
+    letter-spacing: 0;
   }
   .mantine-Table-th {
     font-size: 9px;

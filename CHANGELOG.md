@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 - 2026-12-31
+
+- Nuovo nome Operazioni compra-vendita e icona con casa e chiave nella scheda Home Assistant e nell’interfaccia.
+- La scheda Home Assistant usa lo stato stabile e mantiene lo slug esistente per gli aggiornamenti.
+
 ## 0.6.1 - 2026-12-31
 
 - Condizioni e costi bancari accessori collegati alle offerte di mutuo, con riferimenti ai documenti e dettagli su soglie ed esenzioni.

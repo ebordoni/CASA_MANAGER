@@ -6,11 +6,11 @@ COPY . .
 RUN npm run build
 
 FROM node:24-alpine AS runtime
-LABEL io.hass.name="home manager" \
+LABEL io.hass.name="Operazioni compra-vendita" \
       io.hass.description="Gestione familiare di vendita e acquisto immobiliare" \
       io.hass.arch="aarch64|amd64" \
       io.hass.type="addon" \
-      io.hass.version="0.6.1"
+      io.hass.version="0.6.2"
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-fund && npm cache clean --force

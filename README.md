@@ -1,10 +1,10 @@
-# home manager
+# Operazioni compra-vendita
 
-Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.6.1**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
+Gestionale familiare locale per coordinare vendita e acquisto di casa. React e TypeScript strict, Mantine **9.7.4**, Vite, Fastify e SQLite. Versione **0.6.2**, da validare sul dispositivo Home Assistant. L’interfaccia usa Noto Sans, incluso nell’app per l’uso offline.
 
 Il packaging Home Assistant richiede il collaudo sull’installazione reale.
 
-![Dashboard di home manager con configurazione iniziale neutra](docs/images/dashboard.png)
+![Dashboard di Operazioni compra-vendita con configurazione iniziale neutra](docs/images/dashboard.png)
 
 ## Avvio locale
 
@@ -33,7 +33,7 @@ I dati iniziali risiedono in [initial-data.json](initial-data.json), separati da
 
 L’installazione dichiarata è **Home Assistant OS con add-on**. Il packaging usa: container Node 24 unico, frontend servito dal backend, Ingress, percorsi relativi e persistenza in `/data`.
 
-Questo repository è già la cartella dell’add-on: contiene `config.yaml` e `Dockerfile` alla radice. Per una prima installazione **locale**, copiare il sorgente in `/addons/casa_manager` sul sistema Home Assistant, escludendo `.git`, `node_modules`, `dist`, `.env`, `data`, `backups` e `.local`. Ricaricare lo store degli add-on, aprire **home manager**, installare, avviare e aprire l’interfaccia web. Non è necessario configurare credenziali o token Home Assistant.
+Questo repository è già la cartella dell’add-on: contiene `config.yaml` e `Dockerfile` alla radice. Per una prima installazione **locale**, copiare il sorgente in `/addons/casa_manager` sul sistema Home Assistant, escludendo `.git`, `node_modules`, `dist`, `.env`, `data`, `backups` e `.local`. Ricaricare lo store degli add-on, aprire **Operazioni compra-vendita**, installare, avviare e aprire l’interfaccia web. Non è necessario configurare credenziali o token Home Assistant.
 
 La porta **8104 è solo interna**; non è pubblicata sull’host. Il server accetta richieste applicative esclusivamente dal proxy Ingress del Supervisor (`172.30.32.2`), con health check separato. L’add-on non chiede accesso alle API HA, rete host, dispositivi o cartelle condivise. I dati in `/data` sono persistenti e il backup Supervisor è configurato `cold` per acquisire database e file ad applicazione arrestata.
 
@@ -105,7 +105,7 @@ Prima di aggiornare: scaricare un backup verificabile e arrestare il servizio. A
 npm test
 npm run build
 npm audit --omit=dev
-docker build -t home-manager:0.6.1 .
+docker build -t home-manager:0.6.2 .
 node scripts/container-smoke.mjs
 ```
 

@@ -180,7 +180,7 @@ export class RestoreManager {
     if (!filename.toLowerCase().endsWith(".zip"))
       throw new AppError(
         422,
-        "Selezionare il file ZIP del backup completo di home manager",
+        "Selezionare il file ZIP del backup completo di Operazioni compra-vendita",
       );
     this.cleanupExpired();
     if (readdirSync(this.stageRoot).length >= 3)

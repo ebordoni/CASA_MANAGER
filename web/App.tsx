@@ -68,6 +68,7 @@ import { estimateMortgageOfferCosts } from "../shared/mortgage-costs";
 import { api, apiUrl } from "./api";
 import { Detail, Editor, EntityPanel, Status, formatDate } from "./components";
 import { BackupRestore } from "./BackupRestore";
+import brandIcon from "../icon.png";
 import { APP_VERSION } from "../shared/version";
 import {
   scoped,
@@ -203,7 +204,7 @@ export function App() {
           <ThemeIcon size={48} mb="lg" color="forest">
             <IconHome size={28} />
           </ThemeIcon>
-          <Title order={1}>home manager</Title>
+          <Title order={1}>Operazioni compra-vendita</Title>
           <Text c="dimmed" mb="xl">
             Il tuo spazio per cambiare casa.
           </Text>
@@ -786,7 +787,7 @@ export function App() {
         <Paper withBorder p="lg">
           <Title order={3}>Dati e installazione</Title>
           <Text c="dimmed" size="sm" mt="sm">
-            home manager {APP_VERSION} · Fuso orario Europe/Rome · Valuta EUR
+            Operazioni compra-vendita {APP_VERSION} · Fuso orario Europe/Rome · Valuta EUR
           </Text>
           <Text size="sm" mt="md">
             In Home Assistant, apri l’app dal pannello Ingress. Database e
@@ -830,8 +831,8 @@ export function App() {
         padding={0}
       >
         <AppShell.Header>
-          <Group h="100%" px={{ base: "md", sm: 28 }} justify="space-between">
-            <Group>
+          <Group h="100%" px={{ base: "md", sm: 28 }} justify="space-between" wrap="nowrap">
+            <Group className="header-brand" gap="xs" wrap="nowrap">
               <Burger
                 aria-label="Apri o chiudi il menu"
                 opened={mobile}
@@ -840,13 +841,11 @@ export function App() {
                 size="sm"
               />
               <div className="brand">
-                <IconBuildingCottage size={27} stroke={1.5} />
-                <span>
-                  home<span className="brand-light"> manager</span>
-                </span>
+                <img src={brandIcon} alt="" width={28} height={28} />
+                <span>Operazioni compra-vendita</span>
               </div>
             </Group>
-            <Group gap="xs">
+            <Group gap="xs" wrap="nowrap">
               <Select
                 aria-label="Operazione corrente"
                 className="operation-picker"
@@ -1009,7 +1008,7 @@ export function App() {
             )}
             {content}
             <Text ta="center" size="xs" c="dimmed" mt={40} mb="sm">
-              home manager · Le informazioni da verificare restano tali, fino
+              Operazioni compra-vendita · Le informazioni da verificare restano tali, fino
               alla conferma.
             </Text>
           </Container>

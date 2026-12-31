@@ -168,7 +168,7 @@ export function BackupRestore({
           <Title order={3}>Backup e ripristino</Title>
         </Group>
         <Text c="dimmed" size="sm" mt="sm">
-          Carica il backup completo di home manager per recuperare dati e
+          Carica il backup completo di Operazioni compra-vendita per recuperare dati e
           documenti anche in una nuova installazione Home Assistant.
         </Text>
         <Group mt="lg">
@@ -263,7 +263,7 @@ export function BackupRestore({
                 controllare il contenuto prima di confermare.
               </Alert>
               <FileInput
-                label="Backup completo di home manager (.zip)"
+                label="Backup completo di Operazioni compra-vendita (.zip)"
                 description="Massimo 512 MB. Seleziona il ZIP scaricato con “Backup completo”, senza estrarlo."
                 placeholder="Seleziona il backup"
                 accept=".zip,application/zip,application/x-zip-compressed"

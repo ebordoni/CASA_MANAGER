@@ -1,38 +1,50 @@
-# IconBuildingCottage geometry from @tabler/icons-react (MIT).
-# Matches web/App.tsx: stroke 1.5, brand color #153e33.
+# Generate the square Operazioni compra-vendita icon for Home Assistant.
 Add-Type -AssemblyName System.Drawing
 $iconRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $bitmap = [Drawing.Bitmap]::new(512, 512)
 $graphics = [Drawing.Graphics]::FromImage($bitmap)
-$pen = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#153e33'), 1.5)
-$path = [Drawing.Drawing2D.GraphicsPath]::new()
+$background = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#153e33'))
+$house = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#fffaf0'), 7)
+$key = [Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#ffc575'), 6)
+$tile = [Drawing.Drawing2D.GraphicsPath]::new()
 try {
     $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $graphics.Clear([Drawing.ColorTranslator]::FromHtml('#f6f7f3'))
-    $graphics.TranslateTransform(64, 64)
-    $graphics.ScaleTransform(16, 16)
-    $pen.StartCap = $pen.EndCap = [Drawing.Drawing2D.LineCap]::Round
-    $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
-    $graphics.DrawLine($pen, 3, 21, 21, 21)
-    $points = [Drawing.PointF[]]@(
-        [Drawing.PointF]::new(4,21), [Drawing.PointF]::new(4,10),
-        [Drawing.PointF]::new(6.5,5.5), [Drawing.PointF]::new(12,3),
-        [Drawing.PointF]::new(17.5,5.5), [Drawing.PointF]::new(20,10),
-        [Drawing.PointF]::new(20,21)
-    )
-    $graphics.DrawLines($pen, $points)
-    $graphics.DrawEllipse($pen, 10, 7, 4, 4)
-    $path.AddLine(9,21,9,16)
-    $path.AddArc(9,15,2,2,180,90)
-    $path.AddLine(10,15,14,15)
-    $path.AddArc(13,15,2,2,270,90)
-    $path.AddLine(15,16,15,21)
-    $graphics.DrawPath($pen, $path)
-    $output = [Drawing.Bitmap]::new(128,128)
+    $graphics.Clear([Drawing.Color]::Transparent)
+    $graphics.ScaleTransform(4, 4)
+    $tile.AddArc(4, 4, 44, 44, 180, 90)
+    $tile.AddArc(80, 4, 44, 44, 270, 90)
+    $tile.AddArc(80, 80, 44, 44, 0, 90)
+    $tile.AddArc(4, 80, 44, 44, 90, 90)
+    $tile.CloseFigure()
+    $graphics.FillPath($background, $tile)
+    foreach ($pen in @($house, $key)) {
+        $pen.StartCap = $pen.EndCap = [Drawing.Drawing2D.LineCap]::Round
+        $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
+    }
+    $graphics.DrawLines($house, [Drawing.PointF[]]@(
+        [Drawing.PointF]::new(24, 58), [Drawing.PointF]::new(64, 27),
+        [Drawing.PointF]::new(104, 58)
+    ))
+    $graphics.DrawLines($house, [Drawing.PointF[]]@(
+        [Drawing.PointF]::new(34, 60), [Drawing.PointF]::new(34, 101),
+        [Drawing.PointF]::new(94, 101), [Drawing.PointF]::new(94, 60)
+    ))
+    $graphics.DrawEllipse($key, 47, 64, 18, 18)
+    $graphics.DrawLine($key, 65, 73, 83, 73)
+    $graphics.DrawLine($key, 73, 73, 73, 80)
+    $graphics.DrawLine($key, 83, 73, 83, 80)
+    $output = [Drawing.Bitmap]::new(128, 128)
     $resize = [Drawing.Graphics]::FromImage($output)
     try {
         $resize.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $resize.DrawImage($bitmap,0,0,128,128)
-        $output.Save((Join-Path $iconRoot 'icon.png'),[Drawing.Imaging.ImageFormat]::Png)
+        $resize.DrawImage($bitmap, 0, 0, 128, 128)
+        $output.Save((Join-Path $iconRoot 'icon.png'), [Drawing.Imaging.ImageFormat]::Png)
     } finally { $resize.Dispose(); $output.Dispose() }
-} finally { $path.Dispose(); $pen.Dispose(); $graphics.Dispose(); $bitmap.Dispose() }
+} finally {
+    $tile.Dispose()
+    $house.Dispose()
+    $key.Dispose()
+    $background.Dispose()
+    $graphics.Dispose()
+    $bitmap.Dispose()
+}

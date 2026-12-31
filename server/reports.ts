@@ -109,12 +109,12 @@ export function pdfReport(service: Service, scope: string) {
     size: "A4",
     margin: 45,
     bufferPages: true,
-    info: { Title: "home manager · Report operazione", Author: "home manager" },
+    info: { Title: "Operazioni compra-vendita · Report operazione", Author: "Operazioni compra-vendita" },
   });
   const data = db.snapshot();
   const operation =
     data.operations.length === 1 ? data.operations[0] : undefined;
-  pdf.fillColor("#123b37").fontSize(23).text("home manager");
+  pdf.fillColor("#123b37").fontSize(23).text("Operazioni compra-vendita");
   pdf.fontSize(16).text(String(operation?.title ?? "Report operazioni"));
   pdf
     .moveDown()
@@ -230,7 +230,7 @@ export function pdfReport(service: Service, scope: string) {
     pdf
       .fontSize(8)
       .fillColor("#64706e")
-      .text(`home manager · ${i + 1} / ${range.count}`, 45, 802, {
+      .text(`Operazioni compra-vendita · ${i + 1} / ${range.count}`, 45, 802, {
         align: "right",
         lineBreak: false,
       });

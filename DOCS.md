@@ -1,9 +1,9 @@
 # Installazione e gestione in Home Assistant
 
-home manager è un add-on locale per Home Assistant OS. Su installazioni Supervised che dispongono del Supervisor può usare lo stesso meccanismo; il packaging principale è per OS. Home Assistant Container richiede invece il servizio Docker autonomo descritto nel README.
+Operazioni compra-vendita è un add-on locale per Home Assistant OS. Su installazioni Supervised che dispongono del Supervisor può usare lo stesso meccanismo; il packaging principale è per OS. Home Assistant Container richiede invece il servizio Docker autonomo descritto nel README.
 
 1. Copiare il progetto in `/addons/casa_manager`, senza dati privati di sviluppo, dipendenze o build locali.
-2. Ricaricare lo store add-on e installare la voce locale home manager.
+2. Ricaricare lo store add-on e installare la voce locale Operazioni compra-vendita.
 3. Avviare e aprire l’interfaccia tramite Ingress; opzionalmente attivare la visualizzazione nel pannello laterale.
 4. Controllare i dati iniziali in Operazione, Vendita, Acquisto e Finanze. Inserire importi esatti e date soltanto quando disponibili.
 5. Caricare i documenti dalle rispettive schede; verificare manualmente ciascun file prima di cambiarne lo stato in Verificato.
@@ -19,7 +19,7 @@ Non aprire la porta 8104 sul router o tramite `ports` nell’add-on. Per un serv
 Dalla versione **0.2.0** si può ripristinare il ZIP applicativo direttamente da Ingress:
 
 1. Aprire **Impostazioni → Backup e ripristino → Carica backup**.
-2. Selezionare il ZIP del **Backup completo** di home manager, massimo 512 MB, senza estrarlo. Non è un archivio generico né un backup Supervisor.
+2. Selezionare il ZIP del **Backup completo** di Operazioni compra-vendita, massimo 512 MB, senza estrarlo. Non è un archivio generico né un backup Supervisor.
 3. Premere **Verifica backup**: vengono controllati database, riferimenti, dati e hash dei documenti, senza cambiare l’operazione attiva.
 4. Controllare il riepilogo, digitare **RIPRISTINA** e premere **Ripristina dati**.
 5. Le operazioni del backup sono subito disponibili, senza riavviare l’add-on. Ricaricare eventuali altre finestre.
@@ -48,4 +48,4 @@ Versione iniziale: l’installazione e l’Ingress sul dispositivo reale richied
 
 ## Aggiornamento dal nome precedente
 
-Dalla versione 0.3.0 il nome visibile è **home manager**. Per aggiornare un add-on esistente conservare cartella di installazione, slug e `/data`; non installare una seconda copia soltanto per cambiare nome. Il ripristino riconosce i backup delle versioni precedenti. Le nuove installazioni partono da una configurazione neutra, senza dati familiari.
+Dalla versione 0.6.2 il nome visibile è **Operazioni compra-vendita**. Per aggiornare un add-on esistente conservare cartella di installazione, slug e `/data`; non installare una seconda copia soltanto per cambiare nome. Il ripristino riconosce i backup delle versioni precedenti. Le nuove installazioni partono da una configurazione neutra, senza dati familiari.
